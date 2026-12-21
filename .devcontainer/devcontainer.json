@@ -3,7 +3,7 @@
 {
     "name": "C# (.NET)",
     // Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
-    "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
+    "image": "mcr.microsoft.com/devcontainers/dotnet:11.0",
     "customizations": {
         "vscode": {
             "extensions": [
@@ -20,6 +20,9 @@
         }
     },
     "features": {
+        "ghcr.io/devcontainers/features/dotnet:2": {
+            "version": "11.0.101"
+        },
         "ghcr.io/devcontainers/features/azure-cli:1": {},
         "ghcr.io/devcontainers/features/powershell:2": {},
         "ghcr.io/devcontainers/features/terraform:1": {}
