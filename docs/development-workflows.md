@@ -20,6 +20,8 @@ Target: Engineers working on portal-sync (function app). Covers branch strategy,
 
 The plan-only verifier has only `actions: read`, no checkout and no cloud access. It waits up to 15 minutes for the latest source attempt's `build-and-test` to succeed for this PR head and exact tested merge. A skipped, failed, pending or stale check is not evidence. It never falls back to an earlier success. If the merge changed, revalidate the PR before requesting another plan.
 
+Partial re-runs keep earlier job outputs, so a label-requested Prd plan runs only with verification from the same PR Controls attempt. To retry, re-run **all** PR Controls jobs; re-running only failed or individual plan jobs fails before Terraform. Every Prd plan, including source-event plans, first rechecks that the PR is open and non-draft and still has `run-prd-plan`. It also confirms that the head and tested merge match. If the PR cannot be read or anything has changed, the plan fails without cloud access. Removing the label starts no work but invalidates queued plans.
+
 Label events and feature pushes do not replace the required source check or cancel a pending or running source build. Only superseded source builds are auto-cancelled. PR Terraform and deployment jobs queue in the shared Dev and Prd concurrency groups.
 
 ### Main Branch on merge
