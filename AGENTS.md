@@ -1,6 +1,6 @@
 # portal-sync
 
-.NET 10 isolated Azure Functions application that synchronizes portal data with forum, game-server, map, and platform services through scheduled and manual jobs.
+.NET 11 isolated Azure Functions application that synchronizes portal data with forum, game-server, map, and platform services through scheduled and manual jobs.
 
 ## Ownership and paths
 
