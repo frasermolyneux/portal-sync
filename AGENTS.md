@@ -41,7 +41,7 @@ terraform -chdir=terraform validate
 
 Follow the shared [delivery workflow](https://github.com/frasermolyneux/.github/blob/main/docs/delivery-workflow.md).
 
-- Preserve the [PR Verify event matrix](docs/development-workflows.md#pull-requests). Only source validation owns `build-and-test`. Adding `run-prd-plan` requires current validation for the exact tested merge, not another build. Adding `deploy-dev` requires a fresh artifact from that run. Keep controls out of source concurrency and never auto-cancel stateful jobs.
+- Preserve the [PR Verify event matrix](docs/development-workflows.md#pull-requests). Only source validation owns `build-and-test`. Adding `run-prd-plan` requires current validation for the exact tested merge, not another build. A label plan must be verified in the same PR Controls attempt, and every Prd plan rechecks the open PR, label, head and tested merge before Terraform. Adding `deploy-dev` requires a fresh artifact from that run. Keep controls out of source concurrency and never auto-cancel stateful jobs.
 - Development is ephemeral: `destroy-development.yml` runs daily at 23:20 UTC and on dispatch.
 - Configuration comes from App Configuration and Key Vault through managed identity; do not embed API keys, client secrets, or connection strings.
 - Terraform CLI compatibility and provider bounds are defined in `terraform/providers.tf`; exact selections come from the committed root CLI pin and provider lock. Keep the `azurerm` backend. It consumes remote state from platform workloads, platform monitoring, portal environments, and portal core.
