@@ -98,7 +98,7 @@ var host = new HostBuilder()
             new ApplicationInsightsJobTelemetry(provider.GetRequiredService<IAuditLogger>(),
                 provider.GetRequiredService<TelemetryClient>()),
             provider.GetRequiredService<IJobHealthStore>(),
-            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PersistentJobTelemetry>>()));
+            provider.GetRequiredService<ILogger<PersistentJobTelemetry>>()));
 
         services.AddRepositoryApiClient(options => options
             .WithBaseUrl(configuration["RepositoryApi:BaseUrl"] ?? throw new InvalidOperationException("RepositoryApi:BaseUrl configuration is required"))

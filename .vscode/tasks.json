@@ -93,7 +93,7 @@
       "type": "func",
       "dependsOn": "dotnet: build",
       "options": {
-        "cwd": "${workspaceFolder}/src/XtremeIdiots.Portal.Sync.App/bin/Debug/net10.0"
+        "cwd": "${workspaceFolder}/src/XtremeIdiots.Portal.Sync.App/bin/Debug/net11.0"
       },
       "command": "host start",
       "isBackground": true,
