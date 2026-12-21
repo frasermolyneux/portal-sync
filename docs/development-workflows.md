@@ -5,31 +5,32 @@ Target: Engineers working on portal-sync (function app). Covers branch strategy,
 ## Branch Strategy & Triggers
 
 ### Feature Development feature/*, bugfix/*, hotfix/*
-- **build-and-test.yml**: Runs on push to feature/bugfix/hotfix branches
-  - Build and test via `dotnet-func-ci` composite action targeting .NET 11
-  - No Terraform or deployments
-  - Purpose: fast feedback on WIP changes
+- **build-and-test.yml** checks changed paths on push. Changes under `src/` build and test the .NET 11 app; changes under `terraform/` trigger a Dev plan. Neither deploys.
 
-### Pull Requests → main
-- **pr-verify.yml**: Validation pipeline (runs on PR open, updates, reopen, and ready for review)
-  - Build and test
-  - Terraform plan for dev (skips for dependabot and copilot/* unless labeled)
-  - Terraform plan for prd (requires `run-prd-plan` label; copilot branches also require `run-dev-plan`)
-  - Concurrency groups prevent parallel dev/prd operations
+### Pull Requests
+
+**PR Verify** (`pr-verify.yml`) runs on source events only. **PR Controls** (`pr-controls.yml`) handles label additions and calls the same jobs only for eligible requests. Copilot branches follow the same rules as other branches.
+
+| Event | Build and reporting | Terraform and deployment |
+| --- | --- | --- |
+| Non-draft `opened`, `synchronize`, `reopened`, `ready_for_review` | Required `build-and-test` and test summary | After a successful build, plan Dev by default. With `deploy-dev`, apply and deploy Dev instead (not for Dependabot). Also plan Prd if `run-prd-plan` is present. |
+| Add `run-prd-plan` | Verify current source validation only; no build or test summary | Plan Prd only, even if `deploy-dev` is present. Never apply. |
+| Add `deploy-dev` to a non-Dependabot PR | Fresh Dev deployment build and tests, no PR test summary | Apply Dev and deploy the Function App using this run's artifact. No Prd plan, even if `run-prd-plan` is present. |
+| Draft, other label additions, adding `deploy-dev` to a Dependabot PR, or any label removal | No work | None |
+
+The plan-only verifier has only `actions: read`, no checkout and no cloud access. It waits up to 15 minutes for the latest source attempt's `build-and-test` to succeed for this PR head and exact tested merge. A skipped, failed, pending or stale check is not evidence. It never falls back to an earlier success. If the merge changed, revalidate the PR before requesting another plan.
+
+Label events and feature pushes do not replace the required source check or cancel a pending or running source build. Only superseded source builds are auto-cancelled. PR Terraform and deployment jobs queue in the shared Dev and Prd concurrency groups.
 
 ### Main Branch on merge
-- **deploy-prd.yml**: Promotion pipeline
-  - Build → Dev plan/apply → Deploy Dev → Prd plan/apply → Deploy Prd
-  - Triggers: push to `main`, weekly schedule (Thu 3am UTC), manual dispatch
-  - Workflow-level concurrency serializes runs
+- **deploy-prd.yml** runs on pushes to `main` changing `src/**` or `terraform/**`. It selects build, Terraform, Function App and APIM stages according to changes and environment state. CI and documentation changes alone do not deploy.
 
 ### Scheduled & On-Demand
-- **codequality.yml**: Weekly Monday 3am UTC + on PR/push to main
-  - SonarCloud analysis
-- **deploy-dev.yml**: Manual dispatch
-  - Build → Dev plan/apply → Deploy Dev
-- **devops-secure-scanning.yml**: Weekly Thursday 2am UTC + PR/push to main; uploads SARIF results
-- **destroy-development.yml** / **destroy-environment.yml**: Manual destroys for dev or targeted environments
+- **codequality.yml**: SonarCloud and DevOps Secure Scanning on Mondays at 02:30 UTC, pushes to `main` and non-draft source PR events targeting `main`.
+- **deploy-dev.yml**: Manual Dev build, apply and deployment.
+- **deploy-prd.yml**: Wednesday 07:00 UTC maintenance skips Dev. Manual dispatch supports standard promotion or production app-only `maps-bootstrap` from `main`.
+- **destroy-development.yml**: Daily Dev teardown at 23:20 UTC or manual dispatch.
+- **destroy-environment.yml**: Manual dispatch targeting Dev or Prd.
 
 ## Standard Developer Flow
 
@@ -48,54 +49,36 @@ dotnet test --filter "FullyQualifiedName!~IntegrationTests"
 graph TD
     A[Create feature branch] --> B[Make commits]
     B --> C{Push to feature/bugfix/hotfix}
-    C --> D[build-and-test runs]
+    C --> D[Path-based checks]
     D --> E[Open PR to main]
     E --> F[pr-verify triggers]
     F --> G[Build & Test]
-    G --> H[Dev TF Plan]
-    H --> I{Add run-prd-plan label?}
-    I -->|Yes| J[Prd TF Plan]
+    G --> H[Default Dev plan]
+    H --> I{Add run-prd-plan?}
+    I -->|Yes| V[Verify exact merge validation]
+    V -->|Success| J[Prd plan only]
     I -->|No| K[Review & Approve]
     J --> K
     K --> L[Merge PR]
-    L --> M[deploy-prd triggers]
-    M --> N[Build & Test]
-    N --> O[Dev TF Apply]
-    O --> P[Deploy to Dev]
-    P --> Q[Prd TF Apply]
-    Q --> R[Deploy to Prd]
+    L --> M{Source or Terraform changed?}
+    M -->|Yes| N[Selected Dev and Prd stages]
+    M -->|No| O[No deployment]
 
     style D fill:#e1f5ff
     style F fill:#e1f5ff
     style M fill:#ffe1e1
-    style O fill:#90EE90
-    style P fill:#90EE90
-    style Q fill:#FFB6C1
-    style R fill:#FFB6C1
 ```
 
 ## Copilot Agent Flow
 
-- Copilot branches (`copilot/*`) skip Terraform plans by default in **pr-verify.yml**
-- Add `run-dev-plan` label to enable the dev plan; add both `run-dev-plan` and `run-prd-plan` to run the prd plan
-- Setup requirements are defined in **copilot-setup-steps.yml** (checkout + .NET 11.0.x)
+- **copilot-setup-steps.yml** configures .NET 11 without checking out the repository. Use the [PR event matrix](#pull-requests) for validation and plans.
 
 ## Composite Actions (frasermolyneux/actions)
 
 - **dotnet-func-ci**: Build and test function app
+- **verify-pr-validation**: Check existing source validation before a label-only Prd plan
 - **terraform-plan** / **terraform-plan-and-apply**: Init, plan, and optionally apply
 - **deploy-function-app**: Deploy Azure Function App
-
-## Quick Reference
-
-| Scenario           | Workflow       | Trigger                  | Terraform     | Deploy  |
-| ------------------ | -------------- | ------------------------ | ------------- | ------- |
-| Feature commit     | build-and-test | Push to feature/bugfix   | ❌             | ❌       |
-| PR validation      | pr-verify      | PR to main               | Dev plan      | ❌       |
-| Merge to main      | deploy-prd     | Push to main             | Dev+Prd apply | Dev+Prd |
-| Manual dev refresh | deploy-dev     | Manual dispatch          | Dev apply     | Dev     |
-| Weekly maintenance | deploy-prd     | Thursday 3am UTC         | Dev+Prd apply | Dev+Prd |
-| Code quality       | codequality    | Monday 3am UTC + PR/push | ❌             | ❌       |
 
 ## Environment Secrets
 

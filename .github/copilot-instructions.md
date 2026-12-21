@@ -8,6 +8,7 @@ Make focused changes within this repository and follow existing Azure Functions,
 - Audit only successful durable changes, not routine scans or skipped work.
 - Use managed identity/OIDC configuration; never add credentials or client secrets.
 - Treat Terraform backend, remote-state, provider, output, identity, alert, and deployment wiring as compatibility-sensitive.
+- Follow the [PR Verify event matrix](../docs/development-workflows.md#pull-requests): keep source checks separate from label controls and verify current validation before a plan-only run.
 
 Repository structure, commands, and material data-integrity constraints are documented in `AGENTS.md`.
 
