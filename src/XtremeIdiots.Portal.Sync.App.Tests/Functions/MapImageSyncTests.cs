@@ -62,7 +62,7 @@ public class MapImageSyncTests : IDisposable
     [Fact]
     public async Task Dispose_DisposesHttpClient_AndCanBeCalledRepeatedly()
     {
-        var fixture = new MapImageSyncTests();
+        using var fixture = new MapImageSyncTests();
 
         using var response = await fixture._httpClient.GetAsync("https://test");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
