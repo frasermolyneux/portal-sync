@@ -27,12 +27,12 @@
     <PackageReference Include="MX.Api.Client" Version="3.0.2" />
 	  <PackageReference Include="MX.InvisionCommunity.Api.Client" Version="2.0.2" />
     <PackageReference Include="MX.Observability.ApplicationInsights.WorkerService" Version="2.0.1" />
-    <PackageReference Include="XtremeIdiots.Portal.Repository.Api.Client.V1" Version="6.0.2" />
-    <PackageReference Include="XtremeIdiots.Portal.Repository.Abstractions.V1" Version="6.0.2" />
+    <PackageReference Include="XtremeIdiots.Portal.Repository.Api.Client.V1" Version="6.0.4" />
+    <PackageReference Include="XtremeIdiots.Portal.Repository.Abstractions.V1" Version="6.0.4" />
     <PackageReference Include="Microsoft.Identity.Web" Version="4.19.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.1" />
-    <PackageReference Include="XtremeIdiots.Portal.Integrations.Servers.Api.Client.V1" Version="4.1.113" />
+    <PackageReference Include="XtremeIdiots.Portal.Integrations.Servers.Api.Client.V1" Version="4.1.116" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.DurableTask" Version="1.24.0" />
     <PackageReference Include="XtremeIdiots.Redirect.Api.Abstractions.V1" Version="2.0.3" />
     <PackageReference Include="XtremeIdiots.Redirect.Api.Client.V1" Version="2.0.3" />
