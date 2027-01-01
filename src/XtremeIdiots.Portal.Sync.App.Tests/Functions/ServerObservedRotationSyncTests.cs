@@ -160,8 +160,9 @@ public class ServerObservedRotationSyncTests
     public async Task ManagedOrIneligibleServersAreNotRead()
     {
         var managed = Server(GameType.CallOfDuty4);
+        var teamSpeak = Server(GameType.TeamSpeak3);
         Inventory([managed, Server(GameType.CallOfDuty4, rconEnabled: false),
-            Server(GameType.CallOfDuty5, deleted: true), Server(GameType.Unknown)]);
+            Server(GameType.CallOfDuty5, deleted: true), Server(GameType.Unknown), teamSpeak]);
         repository.Setup(x => x.MapRotations.V1.GetServerAssignments(null, managed.GameServerId, null,
                 0, 100, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Success(new CollectionModel<MapRotationServerAssignmentDto>([Assignment(managed.GameServerId, RotationSource.PortalManaged)])));
@@ -170,6 +171,8 @@ public class ServerObservedRotationSyncTests
 
         Mock.Get(servers.Object.Cod4Rcon.V1).VerifyNoOtherCalls();
         Mock.Get(servers.Object.Cod5Rcon.V1).VerifyNoOtherCalls();
+        repository.Verify(x => x.MapRotations.V1.GetServerAssignments(null, teamSpeak.GameServerId, null,
+            It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
         repository.Verify(x => x.MapRotations.V1.ReplaceObservedServerRotation(It.IsAny<Guid>(),
             It.IsAny<ObserveServerRotationDto>(), It.IsAny<CancellationToken>()), Times.Never);
     }
