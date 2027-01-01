@@ -128,6 +128,24 @@ public class RedirectToGameServerMapSyncTests
             .Verify(x => x.GetLoadedServerMapsFromHost(sftpServerId), Times.Once);
     }
 
+    [Fact]
+    public async Task RunRedirectToGameServerMapSync_WhenInventoryContainsTeamSpeak_SkipsIt()
+    {
+        var server = Newtonsoft.Json.JsonConvert.DeserializeObject<GameServerDto>(
+            $$"""{"GameServerId":"{{Guid.NewGuid()}}","GameType":"TeamSpeak3"}""")!;
+        Assert.Equal(GameType.TeamSpeak3, server.GameType);
+
+        Mock.Get(_repositoryApiClientMock.Object.GameServers.V1)
+            .Setup(x => x.GetGameServers(It.IsAny<GameType[]?>(), null, null, 0, 50, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApiResult<CollectionModel<GameServerDto>>(System.Net.HttpStatusCode.OK,
+                new ApiResponse<CollectionModel<GameServerDto>>(new CollectionModel<GameServerDto>([server]))));
+
+        await CreateSut().RunRedirectToGameServerMapSync(null);
+
+        Mock.Get(_serversApiClientMock.Object.Maps.V1)
+            .Verify(x => x.GetLoadedServerMapsFromHost(It.IsAny<Guid>()), Times.Never);
+    }
+
     private static GameServerDto CreateGameServerDto(Guid serverId, string title, GameType gameType, FileTransportType transportType)
     {
         var dto = new GameServerDto();

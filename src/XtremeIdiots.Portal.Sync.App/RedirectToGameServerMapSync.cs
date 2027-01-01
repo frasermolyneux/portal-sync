@@ -56,6 +56,7 @@ public class RedirectToGameServerMapSync(
                 break;
             }
         }
+        servers = servers.Where(server => gameTypes.Contains(server.GameType)).ToList();
         var failures = new List<Exception>();
         foreach (var gameServerDto in servers)
         {
